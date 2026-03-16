@@ -9,9 +9,10 @@ export const validate = (schema) => (req, res, next) => {
     });
     next();
   } catch (error) {
-    // Format Zod errors into a clean, readable array for the frontend
-    const errors = error.errors.map((err) => ({
-      field: err.path.join("."),
+    const issues = error?.issues || error?.errors || [];
+
+    const errors = issues.map((err) => ({
+      field: Array.isArray(err.path) ? err.path.join(".") : "unknown",
       message: err.message,
     }));
 

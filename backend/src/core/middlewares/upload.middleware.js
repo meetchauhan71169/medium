@@ -1,12 +1,31 @@
 import multer from "multer";
+import os from "os";
+import path from "path";
+import { randomUUID } from "crypto";
 import AppError from "../utils/AppError.js";
 
-// Keep images in memory buffer (ideal for sending directly to AWS S3/Cloudinary later)
-const storage = multer.memoryStorage();
+// Store uploads in temporary disk storage to avoid in-memory pressure under concurrency.
+const storage = multer.diskStorage({
+  destination: (_req, _file, cb) => {
+    cb(null, os.tmpdir());
+  },
+  filename: (_req, file, cb) => {
+    const extension = path.extname(file.originalname) || ".bin";
+    cb(null, `${Date.now()}-${randomUUID()}${extension}`);
+  },
+});
 
 // Only accept actual images, reject malicious files masquerading as images
 const multerFilter = (req, file, cb) => {
-  if (file.mimetype.startsWith("image/")) {
+  const allowedImageTypes = new Set([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ]);
+
+  if (allowedImageTypes.has(file.mimetype)) {
     cb(null, true);
   } else {
     cb(
@@ -25,5 +44,6 @@ export const uploadImage = multer({
   fileFilter: multerFilter,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB strict limit
+    files: 1,
   },
 });

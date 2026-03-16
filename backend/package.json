@@ -5,9 +5,12 @@
   "main": "src/server.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "start": "cross-env NODE_ENV=production node src/server.js",
-    "dev": "cross-env NODE_ENV=development nodemon src/server.js"
+    "dev": "cross-env NODE_ENV=development nodemon src/server.js",
+    "worker": "cross-env NODE_ENV=production node src/workers/worker.js",
+    "worker:dev": "cross-env NODE_ENV=development nodemon src/workers/worker.js"
   },
   "keywords": [
     "publishing",
@@ -23,15 +26,20 @@
     "compression": "^1.8.1",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
+    "bullmq": "^5.58.0",
+    "bcryptjs": "^2.4.3",
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "express-mongo-sanitize": "^2.2.0",
     "express-rate-limit": "^8.3.1",
     "helmet": "^8.1.0",
     "hpp": "^0.2.3",
+    "ioredis": "^5.8.1",
+    "jsonwebtoken": "^9.0.2",
     "mongoose": "^9.3.0",
     "morgan": "^1.10.1",
     "multer": "^2.1.1",
+    "prom-client": "^15.1.3",
     "rate-limit-redis": "^4.3.1",
     "redis": "^5.11.0",
     "sanitize-html": "^2.17.1",
@@ -41,6 +49,8 @@
   },
   "devDependencies": {
     "cross-env": "^10.1.0",
-    "nodemon": "^3.1.14"
+    "nodemon": "^3.1.14",
+    "supertest": "^7.1.4",
+    "vitest": "^2.1.9"
   }
 }

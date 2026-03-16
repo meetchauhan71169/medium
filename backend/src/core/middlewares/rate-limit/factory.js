@@ -3,14 +3,28 @@ import { RedisStore } from "rate-limit-redis";
 import rateLimit from "express-rate-limit";
 
 // -- local import --- //
-import redisClient from "../../database/redis.connection.js"; // <-- Add this
+import redisClient, { isRedisReady } from "../../database/redis.connection.js";
 import AppError from "../../utils/AppError.js";
+import logger from "../../utils/logger.js";
 import { buildIdentifier } from "./key.util.js";
 import {
-    resolveRateLimitPolicy,
-    shouldBypassInternal,
-    shouldSkipPath,
+  resolveRateLimitPolicy,
+  shouldBypassInternal,
+  shouldSkipPath,
 } from "./policy.util.js";
+
+const buildStore = () => {
+  if (!isRedisReady()) {
+    logger.warn(
+      "Rate limiter is running with in-memory store because Redis is not ready",
+    );
+    return undefined;
+  }
+
+  return new RedisStore({
+    sendCommand: (...args) => redisClient.sendCommand(args),
+  });
+};
 
 export const createRateLimiter = (policyName, overrides = {}) => {
   const policy = resolveRateLimitPolicy(policyName, overrides);
@@ -18,11 +32,10 @@ export const createRateLimiter = (policyName, overrides = {}) => {
   return rateLimit({
     windowMs: policy?.windowMs,
     limit: policy?.max,
-    store: new RedisStore({
-      sendCommand: (...args) => redisClient.sendCommand(args),
-    }),
+    store: buildStore(),
     standardHeaders: policy?.standardHeaders,
     legacyHeaders: policy?.legacyHeaders,
+    passOnStoreError: true,
     keyGenerator: (req) => buildIdentifier(req, policy.keyStrategy),
     skip: (req) =>
       shouldBypassInternal(req, policy) || shouldSkipPath(req, policy),

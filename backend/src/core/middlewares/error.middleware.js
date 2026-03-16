@@ -8,6 +8,7 @@ const sendErrorDev = (err, res) => {
     message: err.message,
     errorCode: err.errorCode,
     errors: err.errors,
+    requestId: err.requestId,
     stack: err.stack,
     error: err,
   });
@@ -22,6 +23,7 @@ const sendErrorProd = (err, res) => {
       message: err.message,
       errorCode: err.errorCode,
       errors: err.errors,
+      requestId: err.requestId,
     });
   }
   // Programming or other unknown error: don't leak sensitive details 
@@ -33,6 +35,7 @@ const sendErrorProd = (err, res) => {
     res.status(500).json({
       status: "error",
       message: "Something went wrong on our end. Please try again later.",
+      requestId: err.requestId,
     });
   }
 };
@@ -42,15 +45,24 @@ export const globalErrorHandler = (err, req, res, next) => {
   // Set defaults if they aren't provided
   err.statusCode = err.statusCode || 500;
   err.status = err.status || "error";
+  err.requestId = req.requestId;
 
   if (process.env.NODE_ENV === "development") {
     sendErrorDev(err, res);
-  } else if (process.env.NODE_ENV === "production") {
+    return;
+  }
+
+  if (process.env.NODE_ENV === "production") {
     // Create a shallow copy of the error to mutate safely
     let error = { ...err };
     error.message = err.message;
     error.name = err.name;
+    error.requestId = err.requestId;
 
     sendErrorProd(error, res);
+    return;
   }
+
+  // Fallback for environments like staging.
+  sendErrorProd(err, res);
 };
